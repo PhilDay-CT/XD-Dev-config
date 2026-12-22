@@ -1,0 +1,58 @@
+//
+// Schema for the state that a File_Receiver in the Low domain sends back
+// to its File_Sender, as in the file export pipeline
+// (Pipelines/FileTransfer).
+//
+// As the files themselves only go from High to Low, this is the only file
+// transfer message that comes from the Low domain.  A pipeline that sends
+// files from Low to High would also need schemas for fileManifest and
+// fileChunk: see the sfjs-datapipeline ReadMe.
+//
+
+let
+    SHA256: {type: string, pattern: '^[0-9a-f]{64}$'},
+in
+{
+    other: {
+        fileState: {
+            type: object,
+            required: [kind, metadata, data],
+            additionalProperties: false,
+            properties: {
+                kind: {type: string, const: fileState},
+                metadata: {
+                    type: object,
+                    required: [instance, sequence, timestamp],
+                    additionalProperties: false,
+                    properties: {
+                        instance:  {type: string, maxLength: 36},
+                        sequence:  {type: integer, minimum: 1},
+                        timestamp: {type: integer},
+                    },
+                },
+                data: {
+                    type: object,
+                    required: [manifest, files, partial, failed],
+                    additionalProperties: false,
+                    properties: {
+                        manifest: {type: [string, 'null'], maxLength: 36},
+                        files: {
+                            type: object,
+                            additionalProperties: $SHA256,
+                        },
+                        partial: {
+                            type: object,
+                            additionalProperties: {type: integer, minimum: 0},
+                        },
+                        failed: {
+                            type: object,
+                            additionalProperties: {enum: [HashMismatch, WriteError, InvalidPath]},
+                        },
+                    },
+                },
+                discard: {type: boolean},
+                trace: require('./Schemas/System/Templates/Trace.sfjt'),
+            },
+        },
+    },
+}
